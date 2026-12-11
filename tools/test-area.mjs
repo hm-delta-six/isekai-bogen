@@ -133,27 +133,51 @@ check("unbekannter Bonustyp wird ignoriert", summarizeMods([{ bonusType: "quatsc
 
 
 // --- Bonusformeln je Skill-Kategorie ---
-const { skillBonus, bonusFormula, CATEGORY_BONUS_FORMULA, SKILL_USES_ATTRIBUTE, SKILL_BONUS_FORMULAS } = await import("../scripts/rules.js");
+const { skillBonus, bonusFormula, CATEGORY_BONUS_FORMULA, SKILL_USES_ATTRIBUTE, SKILL_BONUS_FORMULAS,
+  effectValue, resistanceDR } = await import("../scripts/rules.js");
 
-// Rare = Stufe 3, Level 4, Attribut 7
+// Rare = Stufe 3, Level 4, Attribut 7. Das Attribut zaehlt halb (3) und
+// mit der Raritaetsstufe, also 3 x 3 = 9 in jeder Kategorie.
 const rare4 = { rarity: "Rare", level: 4 };
-check("Fertigkeit: 4 x 3 + 7", skillBonus({ ...rare4, category: "fertigkeit" }, 7), 19);
-check("ohne Kategorie wie Fertigkeit", skillBonus(rare4, 7), 19);
-check("Aktiv: 4 + floor(7/2)", skillBonus({ ...rare4, category: "aktiv" }, 7), 7);
-check("Aktiv rundet ab", skillBonus({ ...rare4, category: "aktiv" }, 9), 8);
-check("Modifikation: 4 x 3, Attribut egal", skillBonus({ ...rare4, category: "modifikation" }, 7), 12);
-check("Passiv: 4 x 3 / 2", skillBonus({ ...rare4, category: "passiv" }, 7), 6);
-check("Passiv rundet ab", skillBonus({ rarity: "Rare", level: 3, category: "passiv" }, 7), 4);
-check("Level 0 Fertigkeit: nur Attribut", skillBonus({ ...rare4, level: 0, category: "fertigkeit" }, 7), 7);
-check("negatives Level zaehlt 0", skillBonus({ ...rare4, level: -5, category: "fertigkeit" }, 7), 7);
+check("Fertigkeit: 3 x (4 + 3)", skillBonus({ ...rare4, category: "fertigkeit" }, 7), 21);
+check("ohne Kategorie wie Fertigkeit", skillBonus(rare4, 7), 21);
+check("Aktiv: 4 + 3 x 3", skillBonus({ ...rare4, category: "aktiv" }, 7), 13);
+check("Aktiv rundet das Attribut ab", skillBonus({ ...rare4, category: "aktiv" }, 9), 16);
+check("Modifikation: 3 x (4 + 3)", skillBonus({ ...rare4, category: "modifikation" }, 7), 21);
+check("Passiv: 4 x 3 / 2 + 3 x 3", skillBonus({ ...rare4, category: "passiv" }, 7), 15);
+check("Passiv rundet den Levelteil ab",
+  skillBonus({ rarity: "Rare", level: 3, category: "passiv" }, 7), 13);
+check("Level 0 Fertigkeit: nur das Attribut",
+  skillBonus({ ...rare4, level: 0, category: "fertigkeit" }, 7), 9);
+check("negatives Level zaehlt 0", skillBonus({ ...rare4, level: -5, category: "fertigkeit" }, 7), 9);
+check("negatives Attribut zaehlt 0",
+  skillBonus({ ...rare4, category: "fertigkeit" }, -5), 12);
 
-check("Attribut nur bei Fertigkeit und Aktiv", SKILL_USES_ATTRIBUTE,
-  { fertigkeit: true, aktiv: true, modifikation: false, passiv: false, resistenz: false });
+// Der Attributsanteil bleibt oben erhalten, statt im Levelteil zu verschwinden.
+const anteil = (rarity) => {
+  const ganz = skillBonus({ level: 30, rarity, category: "fertigkeit" }, 14);
+  const ohne = skillBonus({ level: 30, rarity, category: "fertigkeit" }, 0);
+  return Math.round((ganz - ohne) / ganz * 100);
+};
+check("Attributsanteil bleibt bei jeder Raritaet gleich gross",
+  [anteil("Common"), anteil("Rare"), anteil("Transzendiert")], [19, 19, 19]);
+check("Fertigkeit ist genau effectValue",
+  skillBonus({ level: 30, rarity: "Epic", category: "fertigkeit" }, 15),
+  effectValue({ level: 30, rarity: "Epic", attribute: 15 }));
+
+check("das Attribut zaehlt ueberall ausser bei der Resistenz", SKILL_USES_ATTRIBUTE,
+  { fertigkeit: true, aktiv: true, modifikation: true, passiv: true, resistenz: false });
 check("zu jeder Kategorie eine Formel", Object.keys(SKILL_BONUS_FORMULAS), KATEGORIEN);
 check("zu jeder Kategorie ein Hinweis", Object.keys(SKILL_CATEGORY_HINTS), KATEGORIEN);
 
 // Bei einer Resistenz ist der Bonus die Schadensreduktion
-check("Resistenz 15 Rare: 15 x 4", skillBonus({ level: 15, rarity: "Rare", category: "resistenz" }, 99), 60);
+check("Resistenz 15 Rare: 15 x 4", skillBonus({ level: 15, rarity: "Rare", category: "resistenz" }), 60);
+// Dort bleibt der Bonus die Schadensreduktion, also ohne Attribut.
+check("das Attribut aendert die Schadensreduktion nicht",
+  skillBonus({ level: 15, rarity: "Rare", category: "resistenz" }, 8), 60);
+check("Bonus und Schadensreduktion sind dieselbe Zahl",
+  skillBonus({ level: 15, rarity: "Rare", category: "resistenz" }, 8),
+  resistanceDR({ level: 15, rarity: "Rare" }));
 
 
 // --- Ziel-Bonus schaltet Einzelangriff auf mehrere Ziele um ---
@@ -263,27 +287,28 @@ check("Standard-Rechenregel ist benannt", Boolean(BOOST_FORMULAS.standard), true
 
 // --- Rechenregel je Skill ------------------------------------------------
 // Ohne Angabe gilt die Regel der Kategorie; ein Skill kann abweichen.
+// Attribut 5 zaehlt halb (2) und mit der Stufe 3, also 6 dazu.
 const fert = { level: 10, rarity: "Rare", category: "fertigkeit" };
-check("Fertigkeit: Level x Stufe + Attribut", skillBonus(fert, 5), 35);
-check("mit Machtstufe: Level x 4 + Attribut",
-  skillBonus({ ...fert, bonusMode: "factor" }, 5), 45);
-check("nur das Level + Attribut",
-  skillBonus({ ...fert, bonusMode: "level" }, 5), 15);
-check("halbiert + Attribut", skillBonus({ ...fert, bonusMode: "half" }, 5), 20);
+check("Fertigkeit: 10 x 3 + 6", skillBonus(fert, 5), 36);
+check("mit Machtstufe: 10 x 4 + 6",
+  skillBonus({ ...fert, bonusMode: "factor" }, 5), 46);
+check("nur das Level + 6",
+  skillBonus({ ...fert, bonusMode: "level" }, 5), 16);
+check("halbiert + 6", skillBonus({ ...fert, bonusMode: "half" }, 5), 21);
 check("unbekannte Angabe faellt auf die Kategorie zurueck",
-  skillBonus({ ...fert, bonusMode: "quatsch" }, 5), 35);
+  skillBonus({ ...fert, bonusMode: "quatsch" }, 5), 36);
 
 // Die alten Schreibweisen aus der Zeit mit zwei Listen gelten weiter
-check("alt: rank ist standard", skillBonus({ ...fert, bonusMode: "rank" }, 5), 35);
-check("alt: none ist level", skillBonus({ ...fert, bonusMode: "none" }, 5), 15);
+check("alt: rank ist standard", skillBonus({ ...fert, bonusMode: "rank" }, 5), 36);
+check("alt: none ist level", skillBonus({ ...fert, bonusMode: "none" }, 5), 16);
 
 const passiv = { level: 10, rarity: "Rare", category: "passiv" };
 check("Passiv: Level x Stufe / 2", skillBonus(passiv), 15);
 check("Passiv mit Machtstufe: Level x 4",
   skillBonus({ ...passiv, bonusMode: "factor" }, 0), 40);
 
-check("Aktiv rechnet von sich aus ohne Faktor",
-  skillBonus({ level: 10, rarity: "Transzendiert", category: "aktiv" }, 8), 14);
+check("Aktiv rechnet den Levelteil ohne Faktor",
+  skillBonus({ level: 10, rarity: "Transzendiert", category: "aktiv" }, 8), 34);
 check("Resistenz rechnet von sich aus mit der Machtstufe",
   skillBonus({ level: 10, rarity: "Rare", category: "resistenz" }), 40);
 check("Resistenz kann auf die Stufe umgestellt werden",
@@ -309,19 +334,31 @@ check("und wird als Quelle genannt",
 
 // Der angezeigte Formeltext je Kategorie muss zu der Regel passen, mit der
 // gerechnet wird — sonst steht im Bogen etwas anderes als herauskommt.
-const attributZusatz = {
-  fertigkeit: " + Attribut",
-  aktiv: " + halber Attributswert (abgerundet)",
-  modifikation: "", passiv: "", resistenz: ""
+// Der Text nennt die Groessen, mit denen die Regel der Kategorie rechnet,
+// und ueberall den Attributsteil — der zaehlt jetzt in jeder Kategorie.
+const LEVELTEIL = {
+  standard: ["Skill-Level", "Raritätsstufe"],
+  half:     ["Skill-Level", "Raritätsstufe", "÷ 2"],
+  factor:   ["Skill-Level", "Machtfaktor"],
+  level:    ["Skill-Level"],
+  fifth:    ["Skill-Level", "÷ 5"]
 };
 for (const kategorie of KATEGORIEN) {
-  const regel = BOOST_FORMULAS[CATEGORY_BONUS_FORMULA[kategorie]];
   const text = SKILL_BONUS_FORMULAS[kategorie];
-  const beginnt = text.startsWith(regel.split(" (")[0].replace(" ÷ ", " / "))
-    || text.startsWith(regel);
-  check(`Formeltext passt zur Regel: ${kategorie}`, beginnt, true);
-  check(`Attributsteil genannt: ${kategorie}`,
-    attributZusatz[kategorie] === "" || text.includes("Attribut"), true);
+  const noetig = LEVELTEIL[CATEGORY_BONUS_FORMULA[kategorie]];
+  check(`Formeltext nennt den Levelteil: ${kategorie}`,
+    noetig.every(wort => text.includes(wort)), true);
+  check(`Formeltext nennt den Attributsteil: ${kategorie}`,
+    !SKILL_USES_ATTRIBUTE[kategorie]
+    || (text.includes("Attribut ÷ 2") && text.includes("Raritätsstufe")), true);
+}
+
+// Und der Text stimmt mit der Rechnung ueberein: Level 10, Rare, Attribut 8
+// ergibt Levelteil + 3 x 4 = Levelteil + 12.
+for (const kategorie of KATEGORIEN) {
+  const skill = { level: 10, rarity: "Rare", category: kategorie };
+  check(`Attributsteil ist 12: ${kategorie}`,
+    skillBonus(skill, 8) - skillBonus(skill, 0), SKILL_USES_ATTRIBUTE[kategorie] ? 12 : 0);
 }
 
 

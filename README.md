@@ -64,20 +64,29 @@ indem man sie loescht und in der richtigen Tabelle neu anlegt.
 Jede Kategorie rechnet ihren Bonus anders. Das Fragezeichen neben der
 Ueberschrift zeigt die Regel beim Ueberfahren mit der Maus.
 
+Das Attribut zaehlt ueberall gleich: halb, abgerundet, und mit der
+Raritaetsstufe vervielfacht. Nur der Levelteil haengt an der Kategorie.
+
 | Kategorie | Bonus |
 |---|---|
-| Fertigkeiten | Skill-Level x Raritaetsstufe + Attribut |
-| Aktive Skills | Skill-Level + halber Attributswert (abgerundet) |
-| Angriffs-Modifikationen | Skill-Level x Raritaetsstufe |
-| Passive Skills | Skill-Level x Raritaetsstufe / 2 (abgerundet) |
+| Fertigkeiten | Raritaetsstufe x (Skill-Level + Attribut / 2) |
+| Aktive Skills | Skill-Level + Raritaetsstufe x Attribut / 2 |
+| Angriffs-Modifikationen | Raritaetsstufe x (Skill-Level + Attribut / 2) |
+| Passive Skills | Skill-Level x Raritaetsstufe / 2 + Raritaetsstufe x Attribut / 2 |
 
-Bei Angriffs-Modifikationen und passiven Skills geht das Attribut nicht ein,
-dort fehlt die Spalte deshalb. Die Skill-Probe wuerfelt 1d100 + Bonus +
-Modifikator. Angriffswert und Resistenzen bleiben bei ihren eigenen Formeln.
+Fruehere Fassungen rechneten das Attribut je Kategorie voll, halb oder gar
+nicht. Dabei verschwand sein Anteil nach oben hin: der Levelteil waechst mit
+der Raritaet, ein flaches Attribut haelt nicht mit. So bleibt der Anteil bei
+jeder Raritaet gleich gross.
+
+Die Skill-Probe wuerfelt 1d100 + Bonus + Modifikator. Der Angriffswert bleibt
+bei seiner eigenen Formel. Bei einer Resistenz ist der Bonus die
+Schadensreduktion selbst (Skill-Level x Machtfaktor) und bleibt ohne
+Attribut, damit beide Zahlen nicht auseinanderlaufen.
 
 ## Skill-Baum
 
-Im Reiter **Skills** öffnet **Skill-Baum öffnen** ein Fenster mit allen 304 Skills
+Im Reiter **Skills** öffnet **Skill-Baum öffnen** ein Fenster mit allen 434 Skills
 des TTRPG-LBDS-Baums. Ohne Bogen geht es aus der Makroleiste:
 
 ```js

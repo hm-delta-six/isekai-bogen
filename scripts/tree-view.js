@@ -119,8 +119,14 @@ export function payoff(skill, status) {
   const bonus = skillBonus({ level, rarity: skill.floor, category, bonusMode: skill.bonusMode });
   const nurGegen = skill.cond ? ` — nur gegen ${condLabel(skill.cond)}` : "";
 
+  // Das Attribut zaehlt halb und mit der Raritaetsstufe. Der Zahlenwert hier
+  // kennt das Attribut des Charakters nicht, deshalb steht es als Zusatz da.
+  const attrZusatz = ` plus ${rank} × die Hälfte deines ${skill.attr} (abgerundet)`;
+
   // Je Kategorie eine Zeile. Bei einer Resistenz ist der Bonus die
-  // Schadensreduktion selbst, sie darf nicht zweimal erscheinen.
+  // Schadensreduktion selbst, sie darf nicht zweimal erscheinen — und sie
+  // rechnet ohne Attribut, damit Bonus und Schadensreduktion dieselbe Zahl
+  // bleiben.
   switch (category) {
     case "resistenz":
       lines.push(types.length
@@ -128,17 +134,14 @@ export function payoff(skill, status) {
         : `Schadensreduktion <b>${bonus}</b> — ohne Schadensart ohne Wirkung auf den Schaden`);
       break;
     case "modifikation":
-      lines.push(`Bonus auf den Angriff <b>${bonus}</b>` +
+      lines.push(`Bonus auf den Angriff <b>${bonus}</b>${attrZusatz}` +
         `; beim Bonustyp Anzahl Gegner <b>${bonus}</b> zusätzliche Ziele für −${6 - rank} AW`);
       break;
     case "passiv":
-      lines.push(`Passiver Wert <b>${bonus}</b>`);
-      break;
-    case "aktiv":
-      lines.push(`Bonus <b>${bonus}</b> plus die Hälfte deines ${skill.attr} (abgerundet)`);
+      lines.push(`Passiver Wert <b>${bonus}</b>${attrZusatz}`);
       break;
     default:
-      lines.push(`Bonus <b>${bonus}</b> plus dein ${skill.attr}`);
+      lines.push(`Bonus <b>${bonus}</b>${attrZusatz}`);
   }
 
   // Ein Skill ausserhalb der Resistenz-Tabelle kann trotzdem Schaden mindern.

@@ -205,21 +205,27 @@ export const condLabel = (cond) => COND_LABELS[cond] || "";
 
 // Rechenregel des Skill-Bonus je Kategorie, für die Hilfe im Bogen.
 export const SKILL_BONUS_FORMULAS = {
-  fertigkeit:   "Skill-Level × Raritätsstufe + Attribut",
-  aktiv:        "Skill-Level + halber Attributswert (abgerundet)",
-  modifikation: "Skill-Level × Raritätsstufe",
-  passiv:       "Skill-Level × Raritätsstufe / 2 (abgerundet)",
+  fertigkeit:   "Raritätsstufe × (Skill-Level + Attribut ÷ 2, abgerundet)",
+  aktiv:        "Skill-Level + Raritätsstufe × Attribut ÷ 2 (abgerundet)",
+  modifikation: "Raritätsstufe × (Skill-Level + Attribut ÷ 2, abgerundet)",
+  passiv:       "Skill-Level × Raritätsstufe ÷ 2 + Raritätsstufe × Attribut ÷ 2 (beides abgerundet)",
   // Bei einer Resistenz ist der Bonus die Schadensreduktion selbst.
   resistenz:    "Skill-Level × Machtfaktor der Raritätsstufe"
 };
 
-// Nur bei diesen Kategorien geht das Attribut in den Bonus ein; bei den
-// anderen wird die Spalte im Bogen deshalb gar nicht erst angezeigt.
+// Das Attribut geht in den Bonus ein: halb und mit der Rarietaet. Fruehere
+// Fassungen rechneten es je Kategorie voll, halb oder gar nicht — dabei
+// verschwand sein Anteil nach oben hin, weil der Levelteil mit der Rarietaet
+// waechst und ein flaches Attribut daneben nicht mithaelt.
+//
+// Die Resistenz bleibt aussen vor: dort ist der Bonus die Schadensreduktion
+// selbst (resistanceDR). Das Attribut dort mitzuzaehlen hiesse, die DR zu
+// aendern — und damit die Kampfwerte bestehender Charaktere.
 export const SKILL_USES_ATTRIBUTE = {
   fertigkeit:   true,
   aktiv:        true,
-  modifikation: false,
-  passiv:       false,
+  modifikation: true,
+  passiv:       true,
   resistenz:    false
 };
 
@@ -254,16 +260,15 @@ export const bonusFormula = (skill) => {
  * Raritaet, die Kategorie sagt, ob und wie das Attribut dazukommt.
  */
 export function skillBonus(skill, attributeValue = 0) {
-  const attribute = Number(attributeValue || 0);
+  const attribute = Math.max(0, Number(attributeValue || 0));
   const wert = boostAmount(skill, bonusFormula(skill));
 
-  switch (skillCategory(skill)) {
-    case "aktiv":        return wert + Math.floor(attribute / 2);
-    case "modifikation":
-    case "passiv":
-    case "resistenz":    return wert;
-    default:             return wert + attribute;
-  }
+  // Das Attribut zaehlt halb und waechst mit der Rarietaet mit. Bei einer
+  // Fertigkeit ist das Ergebnis genau Raritaetsstufe x (Level + Attribut / 2),
+  // also dasselbe wie effectValue(). Bei einer Resistenz bleibt der Bonus die
+  // Schadensreduktion und damit ohne Attribut.
+  if (!SKILL_USES_ATTRIBUTE[skillCategory(skill)]) return wert;
+  return wert + rarityRank(skill?.rarity) * Math.floor(attribute / 2);
 }
 
 // Bonushöhe eines Modifikations-Skills: Raritätsstufe × Skill-Level.
