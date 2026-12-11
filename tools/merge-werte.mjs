@@ -2,11 +2,15 @@
 //
 //   node tools/merge-werte.mjs docs/werte-kombi.json [data/skill-baum.json]
 //
-// Die Quelle ist eine Datei { "<skill-id>": { reichweite, stufen: {
-// "U": { wirkung, kosten }, ... } } }. Pro Skill entsteht daraus das Feld
-// `werte` ({ rw, st }). Geprueft wird, dass jede Raritaet ab der
-// Einstiegsraritaet des Skills eine Wirkung und eine Kostenangabe hat und
-// dass keine Platzhalter stehenbleiben.
+// Die Quelle ist eine Datei { "<skill-id>": { reichweite, schadensformel?,
+// stufen: { "U": { wirkung, kosten }, ... } } }. Pro Skill entsteht daraus
+// das Feld `werte` ({ rw, sf?, st }). Geprueft wird, dass jede Raritaet ab
+// der Einstiegsraritaet des Skills eine Wirkung und eine Kostenangabe hat
+// und dass keine Platzhalter stehenbleiben.
+//
+// Mit `schadensformel` ist es ein Waffenskill: der Schaden steht dann als
+// Formel ueber der Tabelle, und in der Tabelle steht nur der Bonuseffekt.
+// Der darf "keiner" sein, muss sonst aber eine Zahl oder einen Wurf nennen.
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -33,6 +37,18 @@ for (const [id, eintrag] of Object.entries(werte)) {
   const rw = String(eintrag.reichweite || "").trim();
   if (!rw) fehler.push(`${id}: keine Reichweite`);
 
+  // Waffenskills: der Schaden steht als Formel ueber der Tabelle, die Tabelle
+  // traegt nur den Bonuseffekt. Dann gelten andere Regeln je Zeile — "keiner"
+  // ist erlaubt, eine Zahl ist nicht Pflicht, und zwei gleiche Zeilen sind
+  // keine Wiederholung, sondern zweimal kein Bonus.
+  const sf = String(eintrag.schadensformel || "").trim();
+  if (sf && !/Raritätsstufe/.test(sf)) {
+    fehler.push(`${id}: die Schadensformel nennt die Raritaetsstufe nicht`);
+  }
+  if (sf && !sf.includes(skill.attr)) {
+    fehler.push(`${id}: die Schadensformel nennt ${skill.attr} nicht`);
+  }
+
   // Die Zeilen zaehlen zusammen: eine hoehere Raritaet schreibt nur, was sich
   // aendert. Wiederholt sie den ersten Satz der Zeile darueber wortgleich,
   // ist das die alte, redundante Form.
@@ -53,11 +69,20 @@ for (const [id, eintrag] of Object.entries(werte)) {
     if (/Rarität|Raritätsstufe|Machtfaktor|<|TODO/i.test(wirkung)) {
       fehler.push(`${id}/${brief}: Platzhalter im Text — "${wirkung}"`);
     }
-    if (!/\d/.test(wirkung)) fehler.push(`${id}/${brief}: keine Zahl in der Wirkung`);
-    if (vorher && ersterSatz(wirkung) === vorher) {
-      fehler.push(`${id}/${brief}: wiederholt die Zeile darunter — nur schreiben, was sich ändert`);
+    if (sf) {
+      // Jeder Bonuseffekt muss anwendbar sein: "keiner", eine Zahl, oder eine
+      // Regel mit Wurf. "Entwaffnet den Gegner" allein ist keine Regel.
+      if (wirkung !== "keiner" && !/\d/.test(wirkung) &&
+          !/Wurf|Gegenwurf|Probe|Zielwert|Angriffswert/i.test(wirkung)) {
+        fehler.push(`${id}/${brief}: Bonuseffekt ohne Zahl und ohne Wurf — "${wirkung}"`);
+      }
+    } else {
+      if (!/\d/.test(wirkung)) fehler.push(`${id}/${brief}: keine Zahl in der Wirkung`);
+      if (vorher && ersterSatz(wirkung) === vorher) {
+        fehler.push(`${id}/${brief}: wiederholt die Zeile darunter — nur schreiben, was sich ändert`);
+      }
+      vorher = ersterSatz(wirkung);
     }
-    vorher = ersterSatz(wirkung);
     st[brief] = { w: wirkung, k: kosten };
   }
 
@@ -68,7 +93,7 @@ for (const [id, eintrag] of Object.entries(werte)) {
     }
   }
 
-  skill.werte = { rw, st };
+  skill.werte = sf ? { rw, sf, st } : { rw, st };
 }
 
 if (fehler.length) {

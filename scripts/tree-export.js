@@ -80,11 +80,17 @@ function detailHtml(detail) {
   // Die Raritaeten zuerst, Eltern und Kinder darunter: was der Skill tut,
   // steht vor der Frage, woher er kommt.
   teile.push(`<h5>Was jede Rarität bringt</h5>`);
+  // Bei Waffen steht der Schaden als Formel oben: er gilt fuer jede Raritaet
+  // gleich, nur die Zahlen darin wachsen.
+  if (detail.schadensformel) {
+    teile.push(`<p class="st-schaden"><b>Schaden:</b> ${esc(detail.schadensformel)}</p>`);
+  }
   if (detail.werteNote) teile.push(`<p class="st-note">${esc(detail.werteNote)}</p>`);
   // Eine Tabelle fuer alle Skills: die Kostenspalte steht neben der Rarietaet,
   // egal ob die Werte von Hand stehen oder aus der Regel kommen.
   teile.push(`<table class="st-werte">` +
-    `<thead><tr><th>Rarität</th><th>Wirkung</th><th>Kosten</th></tr></thead><tbody>` +
+    `<thead><tr><th>Rarität</th><th>${esc(detail.wirkungLabel)}</th>` +
+    `<th>Kosten</th></tr></thead><tbody>` +
     detail.effects.map(zeile =>
       `<tr class="r-${esc(zeile.rarity)}"><th>${esc(zeile.rarity)}</th><td>${esc(zeile.base)}` +
       (zeile.extra ? `<div class="extra">Neu bei dieser Rarität: ${esc(zeile.extra)}</div>` : "") +

@@ -110,10 +110,14 @@ const shape = (skill, base) => ({
   level: skill.level,
   kern: skill.kern || "",
   ms: { ...(skill.ms || {}) },
-  // Konkrete Werte je Raritaet: { rw, st: { "R": { w, k } } }. Wer sie hat,
-  // zeigt im Detail eine Tabelle mit Wirkung und Kosten statt der Staffel
-  // seiner Art.
-  werte: skill.werte?.st ? { rw: skill.werte.rw || "", st: { ...skill.werte.st } } : null,
+  // Konkrete Werte je Raritaet: { rw, sf, st: { "R": { w, k } } }. Wer sie
+  // hat, zeigt im Detail eine Tabelle mit Wirkung und Kosten statt der
+  // Staffel seiner Art. sf ist die Schadensformel: sie gilt fuer jede
+  // Raritaet gleich und steht darum einmal ueber der Tabelle, nicht in
+  // jeder Zeile.
+  werte: skill.werte?.st
+    ? { rw: skill.werte.rw || "", sf: skill.werte.sf || "", st: { ...skill.werte.st } }
+    : null,
   // In welche Tabelle des Bogens der Skill gehoert. Steht am Skill, damit
   // Resistenzen nicht an ihrem Typ erraten werden muessen: sie sind passive
   // Skills und haetten sonst in derselben Tabelle gelandet.
@@ -125,6 +129,15 @@ const shape = (skill, base) => ({
   // reduktion blieb deshalb auf 0.
   types: typeList(skill.types),
   replaces: nameList(skill.replaces),
+  // Breite: dieser Skill fuehrt auch die Waffen seiner Eltern. Darum heisst
+  // es im Baum nicht "ersetzt" — der schmale Skill zaehlt weiter, es gewinnt
+  // nur der hoehere Wert. Ableitung allein genuegt dafuer nicht: Fesselwaffen
+  // bauen auf Ringen auf, ersetzen aber keinen Griff.
+  breit: Boolean(skill.breit),
+  // Fuehrt jede Waffe, auch eine, die im Baum nirgends steht.
+  alles: Boolean(skill.alles),
+  // Ids der Skills, deren Waffen dieser mit abdeckt. Rechnet der Baum aus.
+  deckt: [],
   cond: skill.cond || "",
   // Welche Werte der Skill steigert. Steht nur im Baum, nicht im Bogen: der
   // Bogen schlaegt es beim Namen nach, damit es nicht in jedem Charakter
@@ -185,6 +198,21 @@ export function buildTree(base, customs = []) {
   }
   for (const id of order) {
     for (const parent of skills[id].parents) skills[parent].children.push(id);
+  }
+
+  // Was ein breiter Skill abdeckt: seine Eltern und alles, was die schon
+  // abdecken. `order` steht nach Ebene, darum ist jeder Eltern vorher fertig.
+  // So deckt der Klingenmeister auch den Dolch, obwohl er ihn nicht nennt.
+  for (const id of order) {
+    const skill = skills[id];
+    if (!skill.breit) continue;
+    const deckt = new Set();
+    for (const parent of skill.parents) {
+      deckt.add(parent);
+      for (const weiter of skills[parent].deckt) deckt.add(weiter);
+    }
+    deckt.delete(id);
+    skill.deckt = [...deckt];
   }
 
   return { skills, order, rn, doms: base.doms, lad: base.lad };

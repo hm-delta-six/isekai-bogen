@@ -400,6 +400,12 @@ export function enrichSkill(skill, lookup = null) {
       ? nameList(skill.replaces).join(",")
       : nameList(found.replaces).join(","),
     cond: skill.cond || found.cond || "",
+    // Welche Waffen dieser Skill mit abdeckt, und ob er alle fuehrt. Steht
+    // nur im Baum: der Bogen schlaegt es beim Namen nach.
+    deckt: nameList(skill.deckt).length
+      ? nameList(skill.deckt).join(",")
+      : nameList(found.deckt).join(","),
+    alles: Boolean(skill.alles || found.alles),
     boosts: toArray(skill.boosts).length ? skill.boosts : toArray(found.boosts),
     bonusMode: skill.bonusMode || found.bonusMode || "",
     // Die Tabelle bestimmt der Baum. Im Bogen laesst sie sich nicht aendern,
@@ -486,6 +492,17 @@ export function skillCost({ level = 0, rank = 0, res = "" } = {}) {
 export const WERTE_NOTE =
   "Die Zeilen zählen zusammen: in jeder Rarität steht nur, was sich zur " +
   "Rarität darunter ändert. Alles andere gilt weiter.";
+
+/**
+ * Was ueber der Tabelle eines Waffenskills steht. Der Schaden kommt bei
+ * Waffen aus der Formel, nicht aus einer Beschreibung je Raritaet: die
+ * Raritaet steckt schon in der Formel. Die Tabelle traegt darum nur den
+ * Bonuseffekt — und der ist entweder eine Zahl oder eine Regel mit Wurf.
+ */
+export const WAFFEN_NOTE =
+  "Den Schaden rechnet die Formel darüber; die Raritätsstufe steckt schon " +
+  "darin. In der Tabelle steht nur der Bonuseffekt, den die Rarität " +
+  "zusätzlich freischaltet — steht dort „keiner“, bleibt es beim Schaden.";
 
 /**
  * Was dort steht, wo ein Skill noch keine eigenen Werte hat: die allgemeine

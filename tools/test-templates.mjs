@@ -229,6 +229,21 @@ pruef("Eltern stehen unter den Raritaeten",
 pruef("der additive Hinweis steht ueber der Tabelle",
   mitWerten.indexOf("Die Zeilen zählen zusammen") < mitWerten.indexOf("st-werte"));
 
+// Ein Waffenskill traegt den Schaden als Formel ueber der Tabelle, und die
+// Tabelle heisst dann Bonuseffekt statt Wirkung.
+const waffe = Object.values(eintraege.detail)
+  .find(html => html.includes("Einhändige Schwerter") && html.includes("st-schaden"));
+pruef("ein Waffenskill nennt die Schadensformel", Boolean(waffe));
+pruef("die Schadensformel steht ueber der Tabelle",
+  waffe.indexOf("st-schaden") < waffe.indexOf("st-werte"));
+pruef("die Formel nennt Machtfaktor, Attribut und Raritaetsstufe",
+  ["Machtfaktor", "Raritätsstufe", "Würfel"].every(wort => waffe.includes(wort)));
+pruef("die Spalte heisst beim Waffenskill Bonuseffekt",
+  waffe.includes("<th>Bonuseffekt</th>") && !waffe.includes("<th>Wirkung</th>"));
+pruef("ohne Bonuseffekt steht keiner", waffe.includes("keiner"));
+pruef("der Waffenhinweis erklaert die Tabelle",
+  waffe.includes("Den Schaden rechnet die Formel darüber"));
+
 // Ein Skill ohne eigene Werte sagt, dass die Wirkung noch ein Platzhalter ist.
 const ohneWerte = Object.values(eintraege.detail)
   .find(html => html.includes("noch nicht ausgeschrieben"));

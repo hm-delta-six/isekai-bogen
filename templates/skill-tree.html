@@ -63,6 +63,9 @@
   .st-gloss dt { color: #cbd5e1; font-weight: 600; margin-top: 5px; }
   .st-gloss dd { margin: 0 0 0 10px; color: #94a3b8; }
   .st-note { font-size: 11px; color: #94a3b8; }
+  .st-schaden { font-size: 11px; color: #e2e8f0; background: #1e293b; border-left: 3px solid #fbbf24;
+    padding: 4px 8px; margin: 4px 0; }
+  .st-schaden b { color: #fbbf24; }
   .st-note.warn { color: #fbbf24; }
 </style>
 
@@ -107,9 +110,10 @@
           {{/if}}
 
           <h5>Was jede Rarität bringt</h5>
+          {{#if schadensformel}}<p class="st-schaden"><b>Schaden:</b> {{schadensformel}}</p>{{/if}}
           {{#if werteNote}}<p class="st-note">{{werteNote}}</p>{{/if}}
           <table class="st-werte">
-            <thead><tr><th>Rarität</th><th>Wirkung</th><th>Kosten</th></tr></thead>
+            <thead><tr><th>Rarität</th><th>{{wirkungLabel}}</th><th>Kosten</th></tr></thead>
             <tbody>
               {{#each effects}}
                 <tr class="r-{{rarity}}">

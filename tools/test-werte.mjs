@@ -22,12 +22,17 @@ const check = (name, got, want) => {
 };
 
 const tree = buildTree(base);
-const mitWerten = tree.order.map(id => tree.skills[id]).filter(skill => skill.werte?.st);
+const alleWerte = tree.order.map(id => tree.skills[id]).filter(skill => skill.werte?.st);
+// Waffenskills tragen den Schaden als Formel ueber der Tabelle. In der Tabelle
+// steht darum nur der Bonuseffekt — und der darf "keiner" sein. Fuer sie
+// gelten eigene Regeln, weiter unten.
+const mitWaffe = alleWerte.filter(skill => skill.werte.sf);
+const mitWerten = alleWerte.filter(skill => !skill.werte.sf);
 
 check("mindestens ein Bereich ist umgeschrieben", mitWerten.length > 0, true);
 
 // --- Vollstaendigkeit ---
-const ohneReichweite = mitWerten.filter(skill => !skill.werte.rw.trim()).map(skill => skill.id);
+const ohneReichweite = alleWerte.filter(skill => !skill.werte.rw.trim()).map(skill => skill.id);
 check("jeder Skill mit Werten nennt eine Reichweite", ohneReichweite, []);
 
 const luecken = [];
@@ -85,6 +90,43 @@ for (const skill of mitWerten) {
   }
 }
 check("keine Raritaet wiederholt die Zeile darunter", wiederholt, []);
+
+// --- Waffenskills: Schadensformel oben, Bonuseffekt in der Tabelle ---
+check("Waffenskills sind umgeschrieben", mitWaffe.length > 30, true);
+
+// Jeder Bonuseffekt ist anwendbar: entweder steht dort "keiner", oder er
+// nennt eine Zahl, oder eine Regel mit Wurf, gegen die gewuerfelt wird.
+// "Entwaffnet den Gegner" ohne Wurf und ohne Zielwert ist keine Regel.
+const REGEL = /Wurf|Gegenwurf|Probe|Zielwert|Angriffswert/i;
+const unanwendbar = [];
+const waffenLuecken = [];
+const waffenKosten = [];
+for (const skill of mitWaffe) {
+  for (let rang = skill.fl; rang <= 6; rang++) {
+    const brief = RARITY_LETTERS[rang - 1];
+    const stufe = skill.werte.st[brief];
+    if (!stufe || !String(stufe.w || "").trim()) { waffenLuecken.push(`${skill.id}/${brief}`); continue; }
+    if (!String(stufe.k || "").trim()) waffenKosten.push(`${skill.id}/${brief}`);
+    if (stufe.w === "keiner") continue;
+    if (!/\d/.test(stufe.w) && !REGEL.test(stufe.w)) unanwendbar.push(`${skill.id}/${brief}`);
+  }
+}
+check("keine Raritaet des Waffenskills fehlt", waffenLuecken, []);
+check("jede Zeile des Waffenskills nennt Kosten", waffenKosten, []);
+check("jeder Bonuseffekt hat eine Zahl oder eine Regel", unanwendbar, []);
+
+// Die Formel nennt das Attribut des Skills und die Raritaetsstufe: aus ihr
+// kommt der Schaden, nicht aus der Beschreibung je Raritaet.
+const formelOhneAttribut = mitWaffe
+  .filter(skill => !skill.werte.sf.includes(skill.attr)).map(skill => skill.id);
+const formelOhneStufe = mitWaffe
+  .filter(skill => !/Raritätsstufe/.test(skill.werte.sf)).map(skill => skill.id);
+check("die Schadensformel nennt das Attribut", formelOhneAttribut, []);
+check("die Schadensformel nennt die Raritaetsstufe", formelOhneStufe, []);
+
+// Waffenskills kosten nichts: nur Spezialangriffe und Abwehrmanoever zahlen.
+const waffeMitRessource = mitWaffe.filter(skill => skill.res).map(skill => skill.id);
+check("ein Waffenskill kostet nichts", waffeMitRessource, []);
 check("die Formel rechnet das Attribut halb",
   effectValue({ level: 10, rarity: "Rare", attribute: 16 }), 54);
 check("ein ungerades Attribut wird abgerundet",

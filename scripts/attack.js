@@ -33,10 +33,28 @@ export function weaponSkill(actor, weapon) {
   const wanted = String(weapon?.skillName || "").trim().toLowerCase();
   if (!wanted) return { level: 0, attribute: "STR", rarity: "Common", factor: 0, name: null, missing: false };
 
-  const found = toArray(actor?.system?.isekaiSkills)
-    .find(skill => String(skill?.name || "").trim().toLowerCase() === wanted);
+  // Fuer jede Waffe zaehlt der hoehere der Werte: wer "Einhaendige Schwerter"
+  // hat und darueber "Klingenwaffen", fuehrt das Langschwert mit dem besseren
+  // von beiden. Welcher Skill welche Waffe mit abdeckt, steht im Baum
+  // (`deckt`); `alles` fuehrt jede Waffe. Die Waffe selbst nennt weiter nur
+  // einen Skill — sie muss nicht wissen, was darueber noch kommt.
+  const kandidaten = toArray(actor?.system?.isekaiSkills).filter(skill => {
+    if (!skill) return false;
+    if (String(skill.name || "").trim().toLowerCase() === wanted) return true;
+    if (skill.alles) return true;
+    return String(skill.deckt || "").split(",")
+      .some(name => name.trim().toLowerCase() === wanted);
+  });
 
-  if (!found) return { level: 0, attribute: "STR", rarity: "Common", factor: 0, name: weapon.skillName, missing: true };
+  if (!kandidaten.length) {
+    return { level: 0, attribute: "STR", rarity: "Common", factor: 0, name: weapon.skillName, missing: true };
+  }
+
+  // Hoeher ist, was mehr auf Angriffswert und Schaden bringt: Level mal
+  // Raritaetsstufe, dazu das Attribut, das der Skill steuert.
+  const wert = (skill) => Number(skill.level || 0) * rarityRank(skill.rarity || "Common") +
+    effectiveAttribute(actor, skill.attribute || "STR");
+  const found = kandidaten.reduce((best, skill) => (wert(skill) > wert(best) ? skill : best));
 
   return {
     level: Number(found.level || 0),
@@ -46,6 +64,8 @@ export function weaponSkill(actor, weapon) {
     // Schaden: Common 1, Uncommon 2, Rare 4, Epic 8, Legendary 16, Transz. 32.
     factor: machtfaktor(found.rarity),
     name: found.name,
+    // Wessen Wert gilt, wenn es nicht der an der Waffe genannte Skill ist.
+    statt: String(found.name || "").trim().toLowerCase() === wanted ? "" : weapon.skillName,
     missing: false
   };
 }
@@ -108,7 +128,10 @@ export function attackBreakdown(actor, weapon) {
   if (Number(weapon.bonus || 0)) parts.push(`Waffenbonus ${Number(weapon.bonus)}`);
 
   return parts.join(" + ") +
-    (skill.missing ? ` — Skill "${skill.name}" steht nicht im Bogen und zählt als 0` : "");
+    (skill.missing ? ` — Skill "${skill.name}" steht nicht im Bogen und zählt als 0` : "") +
+    // Sichtbar machen, welcher Skill gilt: sonst sucht man den Wert an der
+    // Waffe und findet ihn dort nicht.
+    (skill.statt ? ` — „${skill.name}" deckt „${skill.statt}" mit ab und bringt mehr` : "");
 }
 
 /**

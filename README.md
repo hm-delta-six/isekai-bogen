@@ -86,7 +86,7 @@ Attribut, damit beide Zahlen nicht auseinanderlaufen.
 
 ## Skill-Baum
 
-Im Reiter **Skills** öffnet **Skill-Baum öffnen** ein Fenster mit allen 434 Skills
+Im Reiter **Skills** öffnet **Skill-Baum öffnen** ein Fenster mit allen 459 Skills
 des TTRPG-LBDS-Baums. Ohne Bogen geht es aus der Makroleiste:
 
 ```js
@@ -97,6 +97,13 @@ game.isekaiBogen.openSkillTree();   // gewählter Token, sonst der eigene Charak
 - **Skill anklicken:** Beschreibung, Wirkung je Rarität, Voraussetzungen, alle
   enthaltenen Vorstufen ("Enthält") und die Skills, die darauf aufbauen. Im Baum
   sind die Vorstufen blau und die Nachfolger gelb markiert.
+- **Was jede Rarität bringt** steht als Tabelle mit Wirkung und Kosten. Die
+  Zeilen zählen zusammen: jede Rarität schreibt nur, was sich zur Rarität
+  darunter ändert. Bei **Waffenskills** steht der Schaden stattdessen als
+  Formel über der Tabelle — die Raritätsstufe steckt schon darin —, und die
+  Tabelle trägt nur den **Bonuseffekt**, den die Rarität zusätzlich
+  freischaltet, oder „keiner". Jeder Bonuseffekt nennt eine Zahl oder eine
+  Regel mit Wurf, damit er anwendbar ist.
 - Ein **Haken** zeigt Skills, die der Charakter schon im Bogen hat.
 - **Zum Bogen hinzufügen** legt den Skill mit seiner Einstiegsrarität und Level 1 an.
   Die Voraussetzung ist: jeder Elternskill steht im Bogen auf mindestens Level 5
@@ -173,6 +180,25 @@ Der Machtfaktor des Angriffsskills kommt aus dessen Raritaet: Common 1,
 Uncommon 2, Rare 4, Epic 8, Legendary 16, Transzendiert 32. Er zaehlt flach
 auf AW und auf den Schaden. Davon getrennt multipliziert der Machtfaktor der
 *Waffe* weiterhin den Schadenswuerfel.
+
+### Der hoehere Wert zaehlt
+
+Die Waffenskills gehen von unten nach oben von der einzelnen Waffe zur Breite:
+unten *Einhaendige Schwerter*, darueber *Schwertkampf*, darueber
+*Klingenwaffen*, an der Spitze *Absolute Waffenmeisterschaft*. Ein breiter
+Skill fuehrt auch die Waffen seiner Vorstufen — im Baum steht dafür `breit`,
+und der Baum rechnet daraus aus, welche Skills er mit abdeckt.
+
+Die Waffe nennt weiter nur einen Skill. Hat der Charakter darueber einen
+breiteren, zaehlt automatisch der hoehere der beiden Werte: verglichen wird
+Skill-Level x Raritaetsstufe plus das steuernde Attribut. Der schmale Skill
+verschwindet dabei nicht — er zaehlt weiter, wenn er mehr bringt. Welcher
+Skill gilt, steht in der Herkunft des Angriffswerts.
+
+Ableitung allein genuegt dafuer nicht: *Fesselwaffen* bauen auf *Ringen &
+Griffe* auf, ersetzen aber keinen Griff, und *Wurfsprengsaetze* sind keine
+Wurfklinge. Darum traegt nur, was wirklich dieselbe Waffe fuehrt, das
+Merkmal.
 
 Jede Waffe traegt ausserdem eine Mehrfachauswahl der Schadensarten
 (Hieb, Stich, Wucht, Feuer, Saeure, Elektrizitaet, Schall, Kaelte, Energie).

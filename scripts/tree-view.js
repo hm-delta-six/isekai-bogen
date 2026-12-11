@@ -4,7 +4,8 @@
 // eigenstaendige HTML-Datei. Beide bekommen damit dieselben Spalten und
 // dasselbe Detail — ohne Foundry, also auch testbar.
 import {
-  ARCH_FORMULAS, BOOST_FORMULAS, BOOST_LOWERS, BOOST_TARGETS, LADDER_NOTE, SKILL_CATEGORIES, WERTE_NOTE,
+  ARCH_FORMULAS, BOOST_FORMULAS, BOOST_LOWERS, BOOST_TARGETS, LADDER_NOTE, SKILL_CATEGORIES,
+  WAFFEN_NOTE, WERTE_NOTE,
   bonusFormula, condLabel, derivedStartLevel, machtfaktor, rarityRank, resistanceDR, skillBonus, skillBoosts,
   toArray, typeLabels
 } from "./rules.js";
@@ -250,8 +251,15 @@ export function detailData(tree, id, { owned = [], hasActor = false, actorName =
     hatWerte: Boolean(skill.werte?.st),
     // Die Tabelle zaehlt zusammen; ohne sie steht nur die Leiter der Art da,
     // und das muss als Platzhalter erkennbar sein.
-    werteNote: skill.werte?.st ? WERTE_NOTE : LADDER_NOTE,
+    werteNote: skill.werte?.sf
+      ? WAFFEN_NOTE
+      : (skill.werte?.st ? WERTE_NOTE : LADDER_NOTE),
     reichweite: skill.werte?.rw || "",
+    // Die Schadensformel aendert sich mit der Raritaet nicht, nur die Zahlen
+    // darin. Sie steht einmal oben; die Tabelle traegt dann nur noch den
+    // Bonuseffekt — und heisst dann auch so.
+    schadensformel: skill.werte?.sf || "",
+    wirkungLabel: skill.werte?.sf ? "Bonuseffekt" : "Wirkung",
     formula: skill.werte?.st ? "" : (ARCH_FORMULAS[skill.arch] || ""),
     bonusModeLabel: BOOST_FORMULAS[skill.bonusMode] || "",
     auto: autoValues(skill),

@@ -45,6 +45,8 @@ export async function primeTreeLookup() {
     lookup = new Map(Object.values(tree.skills).map(skill => [norm(skill.name), {
       ...skill,
       replaces: toArray(skill.replaces).map(id => tree.skills[id]?.name || id),
+      // Auch hier Namen statt Ids: der Bogen kennt nur Namen.
+      deckt: toArray(skill.deckt).map(id => tree.skills[id]?.name || id),
       // Aufgeloest, damit der Bogen die Tabelle nicht selbst erraten muss.
       cat: sheetCategory(skill)
     }]));

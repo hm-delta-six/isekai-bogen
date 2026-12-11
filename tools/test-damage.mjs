@@ -151,6 +151,44 @@ check("unbekannter Skill wird gemeldet", weaponSkill(held, { skillName: "Bogen" 
 check("Schadensbonus mit Skill", damageBonus(held, { skillName: "Morgenstern", bonus: 3 }), 18);
 check("Schadensbonus ohne Skill", damageBonus(held, { bonus: 3 }), 14);
 
+// --- Fuer jede Waffe zaehlt der hoehere der Werte ---
+// Die Waffe nennt den schmalen Skill. Wer darueber den breiten hat, fuehrt
+// sie mit dem besseren von beiden; der schmale verschwindet dabei nicht.
+const breit = (werte) => ({
+  system: {
+    abilities: { STR: { value: 6 }, DEX: { value: 10 } },
+    boni: { awSkill: 0 },
+    isekaiSkills: werte
+  }
+});
+const schmal = { name: "Einhändige Schwerter", level: 6, attribute: "STR", rarity: "Common" };
+const gattung = { name: "Klingenwaffen", level: 4, attribute: "STR", rarity: "Rare",
+  deckt: "Dolche,Einhändige Schwerter,Zweihändige Schwerter" };
+const langschwert = { skillName: "Einhändige Schwerter" };
+
+check("allein der schmale Skill zaehlt",
+  weaponSkill(breit([schmal]), langschwert).name, "Einhändige Schwerter");
+// Schmal: 6 x Stufe 1 + STR 6 = 12. Breit: 4 x Stufe 3 + STR 6 = 18.
+check("der breite Skill gewinnt, wenn er mehr bringt",
+  weaponSkill(breit([schmal, gattung]), langschwert).name, "Klingenwaffen");
+check("der breite Skill wird als Ersatz gemeldet",
+  weaponSkill(breit([schmal, gattung]), langschwert).statt, "Einhändige Schwerter");
+// Derselbe breite Skill auf Level 1: 1 x 3 + 6 = 9, der schmale bleibt vorn.
+check("der schmale Skill bleibt, wenn er mehr bringt",
+  weaponSkill(breit([schmal, { ...gattung, level: 1 }]), langschwert).name,
+  "Einhändige Schwerter");
+check("ohne Ersatz steht nichts in statt",
+  weaponSkill(breit([schmal]), langschwert).statt, "");
+// Der breite Skill allein genuegt: die Waffe muss ihn nicht nennen.
+check("der breite Skill traegt die Waffe auch allein",
+  weaponSkill(breit([gattung]), langschwert).level, 4);
+// Wer alles fuehrt, fuehrt auch, was nirgends steht.
+check("Absolute Waffenmeisterschaft fuehrt jede Waffe",
+  weaponSkill(breit([{ name: "Absolute Waffenmeisterschaft", level: 3, attribute: "DEX",
+    rarity: "Legendary", alles: true }]), { skillName: "Steinschleuder vom Mars" }).level, 3);
+check("Breite deckt nur, was dort steht",
+  weaponSkill(breit([gattung]), { skillName: "Armbrüste" }).missing, true);
+
 // --- Schadensbonus pro Wuerfel: (Wuerfel + Bonus) x Machtfaktor ---
 check("ohne Wuerfelbonus", damageDice({ dice: "1d6" }, 1), "(1d6) * 1");
 check("Common 1W+Bonus", damageDice({ dice: "1d10", dieBonus: 3 }, 1), "(1d10 + 3) * 1");

@@ -39,22 +39,26 @@ for (const id of tree.order) {
 check("jede Ebene = 1 + tiefster Elternskill, Rarität passt", broken, []);
 
 // --- Axt-Umbau ---
-check("Axt & Beil liegt auf Ebene 2", S.waf_axt.level, 2);
-check("Axt & Beil hängt an Nahkampf", S.waf_axt.parents, ["waf_nah"]);
+// Nach dem Umbau steht die einzelne Waffe unten: Äxte & Beile ist Wurzel,
+// die zweihändige Form hängt darunter.
+check("Äxte & Beile liegt auf Ebene 1", S.waf_axt.level, 1);
+check("Äxte & Beile ist eine Wurzel", S.waf_axt.parents, []);
 check("Axtkampf liegt auf Ebene 3", S.waf_axtkampf.level, 3);
-check("Axtkampf hängt an Axt & Beil", S.waf_axtkampf.parents, ["waf_axt"]);
+check("Axtkampf hängt an beiden Axtformen", S.waf_axtkampf.parents, ["waf_axt", "waf_axt2h"]);
 check("Meister der Schlachtaxt baut auf Axtkampf", S.waf_hiebmeister.parents, ["waf_axtkampf", "waf_zweihand"]);
 check("Meister der Schlachtaxt bleibt auf Ebene 4", S.waf_hiebmeister.level, 4);
 check("Vorstufen von Meister der Schlachtaxt",
   [...ancestors(tree, "waf_hiebmeister")].sort(),
-  ["waf_axt", "waf_axtkampf", "waf_klinge", "waf_nah", "waf_wucht", "waf_zweihand"]);
+  ["waf_axt", "waf_axt2h", "waf_axtkampf", "waf_schwert1h", "waf_schwert2h",
+   "waf_wucht1h", "waf_wucht2h", "waf_zweihand"]);
 check("Nachfolger von Axt & Beil enthalten Axtkampf und den Meister",
   ["waf_axtkampf", "waf_hiebmeister", "waf_waffenmeister"].every(id => descendants(tree, "waf_axt").has(id)), true);
 
 // --- Wirkung je Rarität ---
 const lines = effectLines(tree, "waf_axt");
 check("Axt & Beil: Zeilen ab Common", [lines.length, lines[0].rarity], [6, "Common"]);
-check("Axt & Beil: Besonderheit bei Uncommon", Boolean(lines[1].extra), true);
+check("Äxte & Beile: Bonuseffekt bei Uncommon",
+  lines[1].base.includes("Schadensreduktion"), true);
 check("Axtkampf: erste Rarität Uncommon", effectLines(tree, "waf_axtkampf")[0].rarity, "Uncommon");
 
 // --- Eigener Skill: Licht der Macht, Ebene 1 ---
@@ -90,7 +94,8 @@ check("zwei Eltern sind kein Fehler und kein Hinweis",
   mixCheck.warnings.some(zeile => zeile.includes("Elternskill haben")), false);
 const mixTree = buildTree(base, [custom, makeCustomSkill(mix, "x_mix")]);
 check("Verschmelzung erkannt", mixTree.skills.x_mix.kind, "Verschmelzung");
-check("Vorstufen reichen bis zur Wurzel", [...ancestors(mixTree, "x_mix")].sort(), ["waf_klinge", "waf_nah", "waf_schwert", "x_licht"]);
+check("Vorstufen reichen bis zur Wurzel", [...ancestors(mixTree, "x_mix")].sort(),
+  ["waf_schwert", "waf_schwert1h", "waf_schwert2h", "x_licht"]);
 
 // --- Fehlerfälle ---
 const errs = (input, id = null, t = withLight) => validateCustom(t, input, id).errors;
@@ -116,13 +121,13 @@ check("Skill-Zahl mit Waise", orphan.order.length, tree.order.length + 1);
 // --- Wirkung, Voraussetzungen, Bogen-Eintrag ---
 check("Anforderung je Ebene", [LEVEL_REQ[1], LEVEL_REQ[2], LEVEL_REQ[5], LEVEL_REQ[7]], [0, 5, 20, 40]);
 
-const owned = [{ name: "Nahkampf", level: 7 }, { name: "axt & beil", level: 3 }];
+const owned = [{ name: "Einhändige Schwerter", level: 7 }, { name: "äxte & beile", level: 3 }];
 const status = unlockStatus(tree, "waf_axtkampf", owned);
-check("Axtkampf: Axt & Beil zu niedrig (3 von 10)", [status.ready, status.parents[0].level, status.parents[0].needed], [false, 3, 10]);
+check("Axtkampf: Äxte & Beile zu niedrig (3 von 10)", [status.ready, status.parents[0].level, status.parents[0].needed], [false, 3, 10]);
 const ready = unlockStatus(tree, "waf_axt", owned);
-check("Axt & Beil: bereits erworben", ready.owned, true);
-check("Axt & Beil: Nahkampf 7 reicht für Ebene 2", unlockStatus(tree, "waf_klinge", owned).ready, true);
-check("Wurzel ist immer freigeschaltet", unlockStatus(tree, "waf_nah", []).ready, true);
+check("Äxte & Beile: bereits erworben", ready.owned, true);
+check("Einhändige Schwerter 7 reicht für Ebene 2", unlockStatus(tree, "waf_schwert2h", owned).ready, true);
+check("Wurzel ist immer freigeschaltet", unlockStatus(tree, "waf_schwert1h", []).ready, true);
 check("Skill ohne Elternskill im Bogen: nicht bereit", unlockStatus(tree, "waf_klinge", []).ready, false);
 
 const entry = sheetEntry(S.waf_axtkampf);
