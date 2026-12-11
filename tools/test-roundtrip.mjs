@@ -335,8 +335,9 @@ actor.system.isekaiSkills.push({
   name: "Rüstungstragen", level: 10, rarity: "Common", attribute: "CON", category: "passiv"
 });
 runde = zeichnen();
-check("Ruestungstragen 10 senkt um ein Fuenftel", runde.context.armorMalus.ausSkills, 2);
-check("Malus danach", runde.context.armorMalus.wert, 12);
+// Stufe x Raritaetsstufe: bei Common ist das die Stufe selbst.
+check("Ruestungstragen 10 senkt um 10", runde.context.armorMalus.ausSkills, 10);
+check("Malus danach", runde.context.armorMalus.wert, 4);
 
 // Ablegen nimmt Malus und DR
 for (const stueck of actor.system.armors) stueck.worn = false;

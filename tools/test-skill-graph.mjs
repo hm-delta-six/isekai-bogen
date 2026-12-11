@@ -198,8 +198,9 @@ check("Vorausahnung steigert VW und Initiative halbiert",
   [{ t: "vw", f: "half" }, { t: "init", f: "half" }]);
 check("Turmschild nur in einer Lage",
   byName("Turmschild").boosts[0].s, "gegen Angriffe von vorn");
-check("Ruestungstragen senkt den Malus um ein Fuenftel",
-  byName("Rüstungstragen").boosts, [{ t: "armormalus", f: "fifth" }]);
+// Ohne eigene Rechenregel gilt die Grundregel: Stufe x Raritaetsstufe.
+check("Ruestungstragen senkt den Malus nach der Grundregel",
+  byName("Rüstungstragen").boosts, [{ t: "armormalus" }]);
 check("ein Wissensskill steigert nichts", byName("Naturkunde").boosts, []);
 
 const mitBoost = makeCustomSkill(
